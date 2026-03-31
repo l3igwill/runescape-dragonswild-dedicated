@@ -1,0 +1,74 @@
+services:
+  dragonwilds-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dragonwilds-dedicated:latest
+    container_name: dragonwilds-server
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    ports:
+      # 7777/UDP is the default game port.
+      # For multiple instances on the same host, increment: 7778/udp, etc.
+      - "${SERVER_PORT:-7777}:7777/udp"
+
+    volumes:
+      # Server install directory — persists between updates and rebuilds
+      - server_install:/home/steam/dragonwilds-server
+
+      # Save game files — CRITICAL: back this up regularly
+      - server_saves:/home/steam/dragonwilds-server/RSDragonwilds/Saved/Savegames
+
+      # Config directory — allows inspecting/editing DedicatedServer.ini outside the container
+      # Note: entrypoint.sh regenerates this from env vars on each start
+      #- server_config:/home/steam/dragonwilds-server/RSDragonwilds/Saved/Config
+
+      # Logs
+      #- server_logs:/home/steam/dragonwilds-server/RSDragonwilds/Saved/Logs
+
+      # Automated backups — snapshots of Savegames written by the backup loop in entrypoint.sh
+      - server_backups:/home/steam/backups
+
+    # ── Memory limits ──────────────────────────────────────────────────────────
+    # Formula: 2GB base + 1GB per player slot (official docs)
+    #   2 players:  3GB  →  memory: 3g
+    #   4 players:  6GB  →  memory: 6g
+    #   6 players:  8GB  →  memory: 8g  (max supported)
+    #
+    # Uncomment and adjust:
+    deploy:
+       resources:
+         limits:
+           memory: 8g
+         reservations:
+           memory: 2g
+
+    # UE5 needs adequate shared memory
+    shm_size: 128mb
+
+    # Give the server time to flush its save on SIGTERM before Docker force-kills it
+    stop_grace_period: 30s
+
+    stdin_open: false
+    tty: false
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+volumes:
+  server_install:
+    driver: local
+  server_saves:
+    driver: local
+  server_backups:
+    driver: local
+  #server_config:
+  #  driver: local
+  #server_logs:
+  #  driver: local
