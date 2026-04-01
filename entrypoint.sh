@@ -83,7 +83,7 @@ mkdir -p "${CONFIG_DIR}"
 echo "[entrypoint] Writing config to ${CONFIG_FILE}..."
 cat > "${CONFIG_FILE}" <<EOF
 [ServerSettings]
-OwnerID=${OWNER_ID}
+OwnerId=${OWNER_ID}
 ServerName=${SERVER_NAME}
 DefaultWorldName=${DEFAULT_WORLD_NAME}
 AdminPassword=${ADMIN_PASSWORD}
